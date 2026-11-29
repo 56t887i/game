@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090d18">
+<title>GATE RUSH — Crowd Runner</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#080c16;color:#fff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080c16}body{touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:clamp(14px,3vw,30px);display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.brand{font-size:clamp(17px,3vw,25px);font-weight:900;letter-spacing:.13em;text-shadow:0 3px 20px #0008}.brand span{color:#55e6bd}
+.pill{background:#101a2bd9;border:1px solid #ffffff20;border-radius:14px;padding:10px 15px;backdrop-filter:blur(12px);box-shadow:0 8px 30px #0004}
+.stats{display:flex;gap:9px}.stat small{display:block;color:#9eafc8;font-size:10px;font-weight:800;letter-spacing:.12em}.stat b{display:block;font-size:20px;margin-top:3px}
+.progress{position:absolute;top:82px;left:50%;transform:translateX(-50%);width:min(330px,42vw);height:7px;background:#ffffff25;border-radius:9px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#50e6bd,#b4ff73);box-shadow:0 0 15px #50e6bd;transition:width .12s}
+.bottom{display:flex;align-items:end;justify-content:space-between;gap:10px}.hint{color:#c2cce0;font-size:12px;line-height:1.5;text-shadow:0 2px 8px #000}.sound{pointer-events:auto;border:1px solid #ffffff26;color:white;background:#101a2bdd;border-radius:12px;padding:10px 13px;font-weight:800}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#14243bd9,#060914f2 70%);backdrop-filter:blur(9px);z-index:5}
+.panel{width:min(520px,100%);text-align:center;padding:clamp(25px,6vw,48px);border:1px solid #ffffff1b;border-radius:28px;background:linear-gradient(145deg,#17253beF,#0d1424f5);box-shadow:0 30px 100px #0009, inset 0 1px #ffffff18}
+.eyebrow{font-size:11px;letter-spacing:.24em;color:#56e7c0;font-weight:900}.panel h1{font-size:clamp(38px,9vw,66px);line-height:.95;margin:15px 0 13px;font-weight:900;letter-spacing:-.06em}.panel h1 em{font-style:normal;color:#58e9bf}.panel p{color:#aab8cf;line-height:1.65;font-size:14px;margin:0 auto 24px;max-width:380px}
+.btn{pointer-events:auto;border:0;border-radius:14px;padding:16px 25px;background:linear-gradient(110deg,#56e8be,#a9f27a);color:#07131a;font-weight:900;font-size:15px;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 30px #50e6bd45;transition:transform .15s,filter .15s}.btn:active{transform:scale(.97)}.sub{font-size:11px;color:#71829d;margin-top:16px}
+#result{display:none}.resultnum{font-size:46px;font-weight:900;color:#6af0bf;margin:5px 0 18px}.mini{display:flex;justify-content:center;gap:20px;margin:20px 0;color:#9fb0c8;font-size:12px}.mini b{display:block;color:white;font-size:19px;margin-top:4px}
+@media(max-width:600px){.progress{top:76px}.stats{gap:6px}.stat{padding:8px 10px}.stat b{font-size:17px}.hint{font-size:10px;max-width:190px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="top">
+  <div class="brand">GATE <span>RUSH</span></div>
+  <div class="stats">
+   <div class="pill stat"><small>CROWD</small><b id="crowd">1</b></div>
+   <div class="pill stat"><small>LEVEL</small><b id="level">01</b></div>
+   <div class="pill stat"><small>BEST</small><b id="best">1</b></div>
+  </div>
+ </div>
+ <div class="progress"><i id="bar"></i></div>
+ <div class="bottom"><div class="hint" id="hint">← → MOVE<br>Выбирай ворота и собирай свою толпу</div><button class="sound" id="sound">♫ SOUND ON</button></div>
+</div>
+<div class="overlay" id="start">
+ <div class="panel">
+  <div class="eyebrow">ONE RUN. ONE HUGE CROWD.</div>
+  <h1>GATE<br><em>RUSH</em></h1>
+  <p>Проведи героя через ворота, умножай толпу, обходи ловушки и доберись до финиша. Чем больше команда — тем круче награда.</p>
+  <button class="btn" id="play">START RUN</button>
+  <div class="sub">A / D · ← / → · СВАЙП ВЛЕВО И ВПРАВО</div>
+ </div>
+</div>
+<div class="overlay" id="result">
+ <div class="panel">
+  <div class="eyebrow">RUN COMPLETE</div><h1 id="resultTitle">NICE RUN!</h1>
+  <div class="resultnum" id="finalCrowd">0</div>
+  <p id="resultText">Твоя толпа добралась до финиша.</p>
+  <div class="mini"><div>LEVEL<b id="resultLevel">01</b></div><div>BEST<b id="resultBest">1</b></div></div>
+  <button class="btn" id="again">PLAY AGAIN</button>
+ </div>
+</div>
+<script>
+(function(){
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,dpr=1,state='menu',last=0,elapsed=0,progress=0,level=1,crowd=1,best=Number(localStorage.getItem('gaterush-best')||1),playerX=0,targetX=0,items=[],particles=[],gates=[],obstacles=[],soundOn=true,audio=null,shake=0,finishTimer=0;
+$('best').textContent=best;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function rnd(a,b){return a+Math.random()*(b-a)}function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function beep(f=440,d=.08,type='sine'){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.055,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function roadAt(z){let t=clamp(z,0,1);return {y:H*(.27+t*.78),half:W*(.035+t*.43),cx:W/2+Math.sin(elapsed*.18+t*2)*W*.012}}
+function worldX(x,z){let r=roadAt(z);return r.cx+x*r.half}
+function reset(){elapsed=0;progress=0;crowd=1;playerX=0;targetX=0;items=[];particles=[];gates=[];obstacles=[];shake=0;finishTimer=0;level=Math.max(1,level);buildLevel();sync()}
+function buildLevel(){
+ const types=[['+5','add',5],['x2','mul',2],['+12','add',12],['x3','mul',3],['-4','sub',4],['x2','mul',2],['+18','add',18],['x4','mul',4],['-8','sub',8],['x3','mul',3]];
+ for(let i=0;i<5;i++){let z=.18+i*.155;let a=types[(i*2+level)%types.length],b=types[(i*2+3+level)%types.length];if(a[1]==='sub')a=['+6','add',6];if(b[1]==='sub')b=['x2','mul',2];gates.push({z,lanes:[{x:-.48,label:a[0],type:a[1],v:a[2],used:false},{x:.48,label:b[0],type:b[1],v:b[2],used:false}]});}
+ for(let i=0;i<7;i++)obstacles.push({z:.12+i*.115,x:[-.7,0,.7][i%3],w:.17,hit:false,type:i%3===0?'barrel':'block'});
+ for(let i=0;i<28;i++)items.push({z:rnd(.08,.92),x:rnd(-.82,.82),got:false});
+}
+function sync(){$('crowd').textContent=crowd;$('level').textContent=String(level).padStart(2,'0');$('bar').style.width=(progress*100)+'%'}
+function start(){reset();state='run';$('start').style.display='none';$('result').style.display='none';last=performance.now();beep(540,.1)}
+$('play').onclick=start;$('again').onclick=()=>{level++;start()};
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'♫ SOUND ON':'♫ SOUND OFF';beep(500)};
+function move(v){if(state!=='run')return;targetX=clamp(targetX+v,-.84,.84)}
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key)){move(-.23);e.preventDefault()}if(['ArrowRight','d','D'].includes(e.key)){move(.23);e.preventDefault()}if(e.key===' '&&state!=='run')start()});
+let pointer=null;canvas.addEventListener('pointerdown',e=>{pointer={x:e.clientX,last:e.clientX};});canvas.addEventListener('pointermove',e=>{if(pointer&&state==='run'){let dx=e.clientX-pointer.last;targetX=clamp(targetX+dx/W*1.9,-.84,.84);pointer.last=e.clientX}});addEventListener('pointerup',()=>pointer=null);
+function burst(x,y,color,n=12){for(let i=0;i<n;i++)particles.push({x,y,vx:rnd(-140,140),vy:rnd(-180,40),life:rnd(.35,.8),max:.8,color,size:rnd(2,6)})}
+function applyGate(g,lane){if(g.used)return;g.used=true;let old=crowd;if(lane.type==='add')crowd+=lane.v;else if(lane.type==='mul')crowd*=lane.v;else crowd-=lane.v;crowd=Math.max(1,Math.floor(crowd));beep(lane.type==='mul'?760:580,.14,lane.type==='mul'?'triangle':'sine');let p=worldX(lane.x,g.z),r=roadAt(g.z);burst(p,r.y,'#6bf2c2',22);shake=5;sync()}
+function update(dt){
+ elapsed+=dt;if(state==='run'){progress=clamp(progress+dt*.075,0,1);playerX+=(targetX-playerX)*Math.min(1,dt*9);let speed=dt*.24;
+ for(let g of gates){g.z-=speed;if(!g.used&&g.z<.12&&g.z>-.03){let lane=g.lanes.reduce((a,b)=>Math.abs(playerX-a.x)<Math.abs(playerX-b.x)?a:b);applyGate(g,lane)}}
+ gates=gates.filter(g=>g.z>-.2);
+ for(let o of obstacles){o.z-=speed;if(!o.hit&&o.z<.105&&o.z>-.035&&Math.abs(playerX-o.x)<o.w+.12){o.hit=true;let loss=Math.max(1,Math.ceil(crowd*.22));crowd=Math.max(1,crowd-loss);shake=12;burst(worldX(playerX,.12),H*.8,'#ff647c',16);beep(150,.18,'sawtooth');sync()}}
+ obstacles=obstacles.filter(o=>o.z>-.2);
+ for(let it of items){it.z-=speed;if(!it.got&&it.z<.11&&it.z>-.025&&Math.abs(playerX-it.x)<.12){it.got=true;crowd++;burst(worldX(it.x,.1),H*.8,'#ffe27a',6);beep(880,.04);sync()}}
+ items=items.filter(i=>i.z>-.2);
+ if(progress>=1){state='finish';finishTimer=0;beep(880,.3,'triangle')}
+ }
+ if(state==='finish'){finishTimer+=dt;if(finishTimer>1.3)endRun()}
+ for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=360*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);
+ shake=Math.max(0,shake-dt*28);
+}
+function poly(points,fill,stroke=null,lw=1){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
+function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke()}}
+function drawBackground(){
+ let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#101c36');sky.addColorStop(.55,'#263b58');sky.addColorStop(1,'#182c35');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ let sun=ctx.createRadialGradient(W*.5,H*.28,4,W*.5,H*.28,H*.45);sun.addColorStop(0,'#f9d99b66');sun.addColorStop(1,'#f9d99b00');ctx.fillStyle=sun;ctx.fillRect(0,0,W,H);
+ // distant skyline
+ for(let i=0;i<18;i++){let x=i*W/17,hh=H*(.07+(Math.sin(i*12.3)*.5+.5)*.13);ctx.fillStyle=i%2?'#17283a':'#1b3043';ctx.fillRect(x,H*.36-hh,W/19,hh);ctx.fillStyle='#f8d68b55';for(let j=0;j<3;j++)ctx.fillRect(x+5+j*8,H*.36-hh+10,3,5)}
+ // side landscape
+ poly([[0,H*.36],[W*.2,H*.3],[W*.36,H*.39],[W*.55,H*.31],[W*.8,H*.4],[W,H*.29],[W,H],[0,H]],'#243d42');
+ let horizon=H*.35;ctx.fillStyle='#1b332f';ctx.fillRect(0,horizon,W,H-horizon);
+ for(let side of [-1,1])for(let i=0;i<9;i++){let z=i/9+.08,r=roadAt(z),x=r.cx+side*(r.half+W*(.06+z*.12));let h=H*(.025+z*.1);ctx.fillStyle='#102c2c';ctx.fillRect(x-4,r.y-h,8,h);ctx.beginPath();ctx.arc(x,r.y-h,Math.max(7,z*22),0,Math.PI*2);ctx.fillStyle='#285747';ctx.fill();ctx.beginPath();ctx.arc(x-8,r.y-h-8,Math.max(4,z*13),0,Math.PI*2);ctx.fillStyle='#356b53';ctx.fill()}
+}
+function drawRoad(){
+ let a=roadAt(0),b=roadAt(1);
+ poly([[a.cx-a.half,a.y],[a.cx+a.half,a.y],[b.cx+b.half,H*1.12],[b.cx-b.half,H*1.12]],'#303c4d');
+ poly([[a.cx-a.half,a.y],[a.cx-a.half+W*.012,a.y],[b.cx-b.half+W*.03,H*1.12],[b.cx-b.half,H*1.12]],'#e5e9e9');
+ poly([[a.cx+a.half-W*.012,a.y],[a.cx+a.half,a.y],[b.cx+b.half,H*1.12],[b.cx+b.half-W*.03,H*1.12]],'#e5e9e9');
+ // lane dashes
+ for(let i=0;i<13;i++){let z=((i/13+elapsed*.23)%1);let r=roadAt(z);let dashH=H*(.006+z*.018),dashW=W*(.002+z*.006);ctx.fillStyle='#d5e0e0a0';ctx.fillRect(r.cx-dashW/2,r.y,dashW,dashH)}
+ // glowing edge rails
+ ctx.strokeStyle='#52e6bc88';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.cx-a.half,a.y);ctx.lineTo(b.cx-b.half,H*1.12);ctx.moveTo(a.cx+a.half,a.y);ctx.lineTo(b.cx+b.half,H*1.12);ctx.stroke();
+}
+function drawGate(g){
+ let r=roadAt(g.z);if(g.z>1||g.z<-.1)return;
+ for(let lane of g.lanes){let x=worldX(lane.x,g.z),w=r.half*.53,h=H*(.045+g.z*.065),y=r.y-h;let good=lane.type!=='sub';ctx.save();ctx.shadowBlur=22;ctx.shadowColor=good?'#4ce6b8':'#ff6078';rounded(x-w/2,y,w,h,9,good?'#123e3adf':'#512638df',good?'#5ef2c1':'#ff7186');ctx.shadowBlur=0;ctx.fillStyle=good?'#76f7ce':'#ff8b9b';ctx.font='900 '+Math.max(12,H*(.025+g.z*.015))+'px Inter, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lane.label,x,y+h*.47);ctx.fillStyle='#ffffff88';ctx.font='800 '+Math.max(6,H*.009)+'px Inter';ctx.fillText(good?'BOOST':'DANGER',x,y+h*.79);ctx.restore()}
+}
+function drawObstacle(o){let r=roadAt(o.z),x=worldX(o.x,o.z),s=H*(.018+o.z*.07);if(o.z<-.05)return;ctx.save();ctx.translate(x,r.y-s*.55);ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,s*.65,s*.9,s*.25,0,0,Math.PI*2);ctx.fill();if(o.type==='barrel'){rounded(-s*.5,-s*.7,s,s*1.25,8,'#b85c35','#ffb16e');ctx.fillStyle='#e7c18a';ctx.fillRect(-s*.5,-s*.2,s,s*.13);ctx.fillRect(-s*.5,s*.25,s,s*.13)}else{poly([[-s*.65,s*.5],[-s*.5,-s*.45],[s*.5,-s*.45],[s*.65,s*.5]],'#d18b42','#ffcb75',2);ctx.fillStyle='#75462c';ctx.fillRect(-s*.48,-s*.05,s*.96,s*.13)}ctx.restore()}
+function drawPickup(it){if(it.z<-.05)return;let r=roadAt(it.z),x=worldX(it.x,it.z),s=H*(.008+it.z*.023);ctx.save();ctx.shadowBlur=15;ctx.shadowColor='#ffe27a';ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(x,r.y-s,s,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6b4d18';ctx.font='900 '+s*1.2+'px Inter';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+',x,r.y-s);ctx.restore()}
+function drawRunner(x,y,scale,color='#51e4bd'){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(0,3,18,7,0,0,Math.PI*2);ctx.fill();
+ let run=Math.sin(elapsed*13)*5;ctx.strokeStyle='#16283a';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-5,-19);ctx.lineTo(-10+run,-3);ctx.lineTo(-17+run,0);ctx.moveTo(5,-19);ctx.lineTo(10-run,-4);ctx.lineTo(17-run,0);ctx.stroke();
+ ctx.strokeStyle=color;ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,-37);ctx.lineTo(0,-18);ctx.moveTo(-2,-31);ctx.lineTo(-13-run*.5,-23);ctx.moveTo(2,-31);ctx.lineTo(13+run*.5,-24);ctx.stroke();
+ ctx.fillStyle='#f1c49d';ctx.beginPath();ctx.arc(0,-48,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#15253a';ctx.beginPath();ctx.arc(0,-52,10,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-9,-53,18,4);
+ ctx.restore();
+}
+function drawCrowd(){let count=Math.min(crowd,70),scale=clamp(W/900,.55,1.05);let cols=Math.min(9,Math.ceil(Math.sqrt(count*1.3)));for(let i=count-1;i>=0;i--){let row=Math.floor(i/cols),col=i%cols,offset=(row%2)*.5;let spread=(col-(cols-1)/2+offset)*24*scale;let depth=row*13*scale;let x=worldX(playerX,.1)+spread+Math.sin(elapsed*8+i)*1.5;let y=H*.82+depth;let s=scale*(.78+Math.min(row,4)*.06);drawRunner(x,y,s,i===0?'#64f0c4':['#54c5ed','#f5b75c','#bd91ff','#ef7d9a'][i%4])}}
+function drawParticles(){for(let p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
+function render(){
+ ctx.save();if(shake>0)ctx.translate(rnd(-shake,shake),rnd(-shake,shake));drawBackground();drawRoad();
+ let sorted=[];gates.forEach(g=>sorted.push({z:g.z,draw:()=>drawGate(g)}));obstacles.forEach(o=>sorted.push({z:o.z,draw:()=>drawObstacle(o)}));items.forEach(i=>sorted.push({z:i.z,draw:()=>drawPickup(i)}));sorted.sort((a,b)=>a.z-b.z);sorted.forEach(o=>o.draw());
+ if(state==='run'||state==='finish')drawCrowd();drawParticles();
+ if(state==='finish'){ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='900 '+Math.max(25,W*.06)+'px Inter';ctx.shadowColor='#52e6bc';ctx.shadowBlur=30;ctx.fillText('FINISH!',W/2,H*.28);ctx.shadowBlur=0}
+ ctx.restore();
+}
+function endRun(){state='result';best=Math.max(best,crowd);localStorage.setItem('gaterush-best',best);$('resultTitle').textContent=crowd>=50?'LEGENDARY!':crowd>=20?'INSANE RUN!':'NICE RUN!';$('finalCrowd').textContent=crowd+' RUNNERS';$('resultText').textContent='Ты довёл до финиша '+crowd+' '+(crowd===1?'бегуна':'бегунов')+'. Попробуй собрать ещё больше!';$('resultLevel').textContent=String(level).padStart(2,'0');$('resultBest').textContent=best;$('best').textContent=best;$('result').style.display='grid';beep(660,.25,'triangle')}
+function frame(now){let dt=Math.min(.035,(now-last)/1000||0);last=now;update(dt);render();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
