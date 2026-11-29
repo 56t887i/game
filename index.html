@@ -73,9 +73,9 @@ function worldX(x,z){let r=roadAt(z);return r.cx+x*r.half}
 function reset(){elapsed=0;progress=0;crowd=1;playerX=0;targetX=0;items=[];particles=[];gates=[];obstacles=[];shake=0;finishTimer=0;level=Math.max(1,level);buildLevel();sync()}
 function buildLevel(){
  const types=[['+5','add',5],['x2','mul',2],['+12','add',12],['x3','mul',3],['-4','sub',4],['x2','mul',2],['+18','add',18],['x4','mul',4],['-8','sub',8],['x3','mul',3]];
- for(let i=0;i<5;i++){let z=.18+i*.155;let a=types[(i*2+level)%types.length],b=types[(i*2+3+level)%types.length];if(a[1]==='sub')a=['+6','add',6];if(b[1]==='sub')b=['x2','mul',2];gates.push({z,lanes:[{x:-.48,label:a[0],type:a[1],v:a[2],used:false},{x:.48,label:b[0],type:b[1],v:b[2],used:false}]});}
- for(let i=0;i<7;i++)obstacles.push({z:.12+i*.115,x:[-.7,0,.7][i%3],w:.17,hit:false,type:i%3===0?'barrel':'block'});
- for(let i=0;i<28;i++)items.push({z:rnd(.08,.92),x:rnd(-.82,.82),got:false});
+ for(let i=0;i<6;i++){let z=.025+i*.13;let a=types[(i*2+level)%types.length],b=types[(i*2+3+level)%types.length];if(a[1]==='sub')a=['+6','add',6];if(b[1]==='sub')b=['x2','mul',2];gates.push({z,lanes:[{x:-.48,label:a[0],type:a[1],v:a[2],used:false},{x:.48,label:b[0],type:b[1],v:b[2],used:false}]});}
+ for(let i=0;i<8;i++)obstacles.push({z:.025+i*.09,x:[-.7,0,.7][i%3],w:.17,hit:false,type:i%3===0?'barrel':'block'});
+ for(let i=0;i<28;i++)items.push({z:rnd(.02,.94),x:rnd(-.82,.82),got:false});
 }
 function sync(){$('crowd').textContent=crowd;$('level').textContent=String(level).padStart(2,'0');$('bar').style.width=(progress*100)+'%'}
 function start(){reset();state='run';$('start').style.display='none';$('result').style.display='none';last=performance.now();beep(540,.1)}
@@ -87,13 +87,13 @@ let pointer=null;canvas.addEventListener('pointerdown',e=>{pointer={x:e.clientX,
 function burst(x,y,color,n=12){for(let i=0;i<n;i++)particles.push({x,y,vx:rnd(-140,140),vy:rnd(-180,40),life:rnd(.35,.8),max:.8,color,size:rnd(2,6)})}
 function applyGate(g,lane){if(g.used)return;g.used=true;let old=crowd;if(lane.type==='add')crowd+=lane.v;else if(lane.type==='mul')crowd*=lane.v;else crowd-=lane.v;crowd=Math.max(1,Math.floor(crowd));beep(lane.type==='mul'?760:580,.14,lane.type==='mul'?'triangle':'sine');let p=worldX(lane.x,g.z),r=roadAt(g.z);burst(p,r.y,'#6bf2c2',22);shake=5;sync()}
 function update(dt){
- elapsed+=dt;if(state==='run'){progress=clamp(progress+dt*.075,0,1);playerX+=(targetX-playerX)*Math.min(1,dt*9);let speed=dt*.24;
- for(let g of gates){g.z-=speed;if(!g.used&&g.z<.12&&g.z>-.03){let lane=g.lanes.reduce((a,b)=>Math.abs(playerX-a.x)<Math.abs(playerX-b.x)?a:b);applyGate(g,lane)}}
- gates=gates.filter(g=>g.z>-.2);
- for(let o of obstacles){o.z-=speed;if(!o.hit&&o.z<.105&&o.z>-.035&&Math.abs(playerX-o.x)<o.w+.12){o.hit=true;let loss=Math.max(1,Math.ceil(crowd*.22));crowd=Math.max(1,crowd-loss);shake=12;burst(worldX(playerX,.12),H*.8,'#ff647c',16);beep(150,.18,'sawtooth');sync()}}
- obstacles=obstacles.filter(o=>o.z>-.2);
- for(let it of items){it.z-=speed;if(!it.got&&it.z<.11&&it.z>-.025&&Math.abs(playerX-it.x)<.12){it.got=true;crowd++;burst(worldX(it.x,.1),H*.8,'#ffe27a',6);beep(880,.04);sync()}}
- items=items.filter(i=>i.z>-.2);
+ elapsed+=dt;if(state==='run'){progress=clamp(progress+dt*.075,0,1);playerX+=(targetX-playerX)*Math.min(1,dt*9);let speed=dt*.075;
+ for(let g of gates){g.z+=speed;if(!g.used&&g.z>=.72&&g.z<.76){let lane=g.lanes.reduce((a,b)=>Math.abs(playerX-a.x)<Math.abs(playerX-b.x)?a:b);applyGate(g,lane)}}
+ gates=gates.filter(g=>g.z<1.15);
+ for(let o of obstacles){o.z+=speed;if(!o.hit&&o.z>=.72&&o.z<.76&&Math.abs(playerX-o.x)<o.w+.12){o.hit=true;let loss=Math.max(1,Math.ceil(crowd*.22));crowd=Math.max(1,crowd-loss);shake=12;burst(worldX(playerX,.72),H*.8,'#ff647c',16);beep(150,.18,'sawtooth');sync()}}
+ obstacles=obstacles.filter(o=>o.z<1.15);
+ for(let it of items){it.z+=speed;if(!it.got&&it.z>=.72&&it.z<.76&&Math.abs(playerX-it.x)<.12){it.got=true;crowd++;burst(worldX(it.x,.72),H*.8,'#ffe27a',6);beep(880,.04);sync()}}
+ items=items.filter(i=>i.z<1.15);
  if(progress>=1){state='finish';finishTimer=0;beep(880,.3,'triangle')}
  }
  if(state==='finish'){finishTimer+=dt;if(finishTimer>1.3)endRun()}
@@ -135,7 +135,7 @@ function drawRunner(x,y,scale,color='#51e4bd'){
  ctx.fillStyle='#f1c49d';ctx.beginPath();ctx.arc(0,-48,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#15253a';ctx.beginPath();ctx.arc(0,-52,10,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-9,-53,18,4);
  ctx.restore();
 }
-function drawCrowd(){let count=Math.min(crowd,70),scale=clamp(W/900,.55,1.05);let cols=Math.min(9,Math.ceil(Math.sqrt(count*1.3)));for(let i=count-1;i>=0;i--){let row=Math.floor(i/cols),col=i%cols,offset=(row%2)*.5;let spread=(col-(cols-1)/2+offset)*24*scale;let depth=row*13*scale;let x=worldX(playerX,.1)+spread+Math.sin(elapsed*8+i)*1.5;let y=H*.82+depth;let s=scale*(.78+Math.min(row,4)*.06);drawRunner(x,y,s,i===0?'#64f0c4':['#54c5ed','#f5b75c','#bd91ff','#ef7d9a'][i%4])}}
+function drawCrowd(){let count=Math.min(crowd,70),scale=clamp(W/900,.55,1.05);let cols=Math.min(9,Math.ceil(Math.sqrt(count*1.3)));for(let i=count-1;i>=0;i--){let row=Math.floor(i/cols),col=i%cols,offset=(row%2)*.5;let spread=(col-(cols-1)/2+offset)*24*scale;let depth=row*13*scale;let x=worldX(playerX,.72)+spread+Math.sin(elapsed*8+i)*1.5;let y=H*.82+depth;let s=scale*(.78+Math.min(row,4)*.06);drawRunner(x,y,s,i===0?'#64f0c4':['#54c5ed','#f5b75c','#bd91ff','#ef7d9a'][i%4])}}
 function drawParticles(){for(let p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
 function render(){
  ctx.save();if(shake>0)ctx.translate(rnd(-shake,shake),rnd(-shake,shake));drawBackground();drawRoad();
