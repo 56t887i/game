@@ -1,17 +1,24 @@
-# GATE RUSH
+# GATE RUSH — 3D Crowd Runner
 
-A perspective crowd-runner arcade game built with vanilla HTML, CSS and Canvas.
+A small 3D arcade runner built with Three.js. The player runs forward automatically, steers between three lanes, chooses bonus gates, collects coins and avoids obstacles.
 
-## Run locally
-Open `index.html` in a modern browser. No build step or dependencies are required.
+## Play
+
+Open `index.html` in a modern browser with an internet connection (Three.js is loaded from jsDelivr).
 
 ## Controls
-- **A / D** or **Left / Right** — move between lanes
-- **Touch / mouse drag** — steer left and right
-- **Space** — start from the title/result screen
+
+- **A / D** or **← / →** — switch lanes
+- **Swipe left / right** — mobile controls
+- **Pause** — pause button or Escape
 
 ## Gameplay
-Choose boost gates, collect bonus orbs, avoid road hazards and reach the finish with the biggest crowd you can build. Best crowd is saved in browser local storage.
 
-## Yandex Games
-This is currently a standalone browser prototype. Yandex Games SDK, ads, cloud saves and shared leaderboards are not integrated yet.
+- Green gates add runners, blue gates multiply the crowd, red gates subtract runners.
+- Collect floating coins and avoid red road blocks.
+- Reach the finish before the track ends.
+- Best crowd and coin balance are saved locally in the browser.
+
+## Status
+
+This is a playable browser prototype. It uses procedural 3D characters and scenery; it does not yet include Yandex Games SDK, rewarded ads, cloud saves, or a shared online leaderboard.
